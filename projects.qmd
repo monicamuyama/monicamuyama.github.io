@@ -1,0 +1,160 @@
+---
+title: ""
+pagetitle: "Projects — Muyama Monica"
+toc: false
+page-layout: full
+---
+
+<div class="projects-shell projects-shell-header">
+
+<p class="section-label">Portfolio</p>
+<h1 class="section-title">Projects</h1>
+<p class="section-sub">Selected systems at the intersection of ML, backend engineering, and data products for healthcare, fintech, and operations.</p>
+
+</div>
+
+---
+
+<div class="projects-shell projects-shell-content">
+
+<!-- PROJECT 1 -->
+<div class="project-card project-card-wide project-card-spaced">
+<div class="project-row">
+<div class="project-main">
+<div class="project-title-row">
+<span class="project-emoji">💳</span>
+<h2 class="project-card-title">Fintech Risk Scoring Engine</h2>
+</div>
+<p class="project-card-desc">
+Built a production-oriented credit-risk workflow for loan decisions, combining interpretable features with high-performing tree-based models. The pipeline supports underwriting teams with fast scoring and explainability for approvals.
+</p>
+<div class="stack-icons project-stack-icons">
+<span class="stack-pill"><i class="bi bi-filetype-py"></i> Python</span>
+<span class="stack-pill"><i class="bi bi-graph-up"></i> XGBoost</span>
+<span class="stack-pill"><i class="bi bi-sliders"></i> SHAP</span>
+<span class="stack-pill"><i class="bi bi-database"></i> PostgreSQL</span>
+</div>
+<div class="project-actions">
+<a href="projects/loan-default.html" class="project-link">Live Case Study ↗</a>
+<a href="https://github.com/monicamuyama/loan-default" class="project-link" target="_blank">GitHub ↗</a>
+</div>
+</div>
+<div class="results-grid project-metrics">
+<div class="result-card">
+<div class="result-number">0.91</div>
+<div class="result-label">AUC-ROC</div>
+</div>
+<div class="result-card">
+<div class="result-number">UGX 1.2B</div>
+<div class="result-label">ARR potential</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- PROJECT 2 -->
+<div class="project-card project-card-wide project-card-spaced">
+<div class="project-row">
+<div class="project-main">
+<div class="project-title-row">
+<span class="project-emoji">🧪</span>
+<h2 class="project-card-title">AMR Intelligence Pipeline (GNN)</h2>
+</div>
+<p class="project-card-desc">
+Developed a graph-based pipeline to model antimicrobial resistance dynamics across facilities and geographies. Combined ETL orchestration with graph learning to surface high-risk nodes and treatment pathway insights for health teams.
+</p>
+<div class="stack-icons project-stack-icons">
+<span class="stack-pill"><i class="bi bi-diagram-3"></i> GNN</span>
+<span class="stack-pill"><i class="bi bi-fire"></i> PyTorch</span>
+<span class="stack-pill"><i class="bi bi-diagram-2"></i> Airflow</span>
+<span class="stack-pill"><i class="bi bi-database"></i> PostgreSQL</span>
+</div>
+<div class="project-actions">
+<a href="projects/data-pipeline.html" class="project-link">Live Case Study ↗</a>
+<a href="https://github.com/monicamuyama/data-pipeline" class="project-link" target="_blank">GitHub ↗</a>
+</div>
+</div>
+<div class="results-grid project-metrics">
+<div class="result-card">
+<div class="result-number">72%</div>
+<div class="result-label">Anomaly lift</div>
+</div>
+<div class="result-card">
+<div class="result-number">4.5x</div>
+<div class="result-label">Faster surveillance</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- PROJECT 3 -->
+<div class="project-card project-card-wide project-card-spaced">
+<div class="project-row">
+<div class="project-main">
+<div class="project-title-row">
+<span class="project-emoji">📚</span>
+<h2 class="project-card-title">Self-hosted RAG Platform</h2>
+</div>
+<p class="project-card-desc">
+Built a retrieval system for policy and operations documents with low-latency search, grounded responses, and full control over infrastructure. Optimized chunking and retrieval to support domain-heavy queries from internal teams.
+</p>
+<div class="stack-icons project-stack-icons">
+<span class="stack-pill"><i class="bi bi-chat-square-text"></i> LangChain</span>
+<span class="stack-pill"><i class="bi bi-bullseye"></i> Qdrant</span>
+<span class="stack-pill"><i class="bi bi-lightning-charge"></i> FastAPI</span>
+<span class="stack-pill"><i class="bi bi-box-seam"></i> Docker</span>
+</div>
+<div class="project-actions">
+<a href="projects/rag-system.html" class="project-link">Live Case Study ↗</a>
+<a href="https://github.com/monicamuyama/rag-system" class="project-link" target="_blank">GitHub ↗</a>
+</div>
+</div>
+<div class="results-grid project-metrics">
+<div class="result-card">
+<div class="result-number">97%</div>
+<div class="result-label">Answer accuracy</div>
+</div>
+<div class="result-card">
+<div class="result-number">68%</div>
+<div class="result-label">Support deflection</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- PROJECT 4 -->
+<div class="project-card project-card-wide">
+<div class="project-row">
+<div class="project-main">
+<div class="project-title-row">
+<span class="project-emoji">🌍</span>
+<h2 class="project-card-title">Sortify Smart Operations</h2>
+</div>
+<p class="project-card-desc">
+Engineered an end-to-end system that combines computer vision, telemetry, and route planning for city waste operations. Backed by APIs and dashboards, the platform turns noisy field data into scheduling and pickup decisions.
+</p>
+<div class="stack-icons project-stack-icons">
+<span class="stack-pill"><i class="bi bi-filetype-py"></i> Python</span>
+<span class="stack-pill"><i class="bi bi-lightning-charge"></i> FastAPI</span>
+<span class="stack-pill"><i class="bi bi-window"></i> Next.js</span>
+<span class="stack-pill"><i class="bi bi-database"></i> PostgreSQL</span>
+</div>
+<div class="project-actions">
+<a href="projects/sortify.html" class="project-link">Live Case Study ↗</a>
+<a href="https://github.com/monicamuyama/sortify" class="project-link" target="_blank">GitHub ↗</a>
+</div>
+</div>
+<div class="results-grid project-metrics">
+<div class="result-card">
+<div class="result-number">40%</div>
+<div class="result-label">Route reduction</div>
+</div>
+<div class="result-card">
+<div class="result-number">24/7</div>
+<div class="result-label">Bin visibility</div>
+</div>
+</div>
+</div>
+</div>
+
+</div>

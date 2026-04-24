@@ -1,0 +1,196 @@
+---
+title: "Monica MUYAMA"
+subtitle: "Software Engineer · AI & ML. Backend · Data Science"
+image: /assets/images/profile.jpeg
+format:
+  html:
+    grid:
+      sidebar-width: 0px
+      margin-width: 0px
+      body-width: 900px
+    include-in-header:
+      text: |
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+        <style>
+          .about-links .about-link { font-size: 1.4rem; padding: 0.3rem 0.5rem; }
+          .about-links .about-link i { pointer-events: none; }
+        </style>
+about:
+  id: hero
+  template: solana
+  image: /assets/images/profile.jpeg
+  image-width: 10em
+  image-shape: round
+  links:
+    - text: '<i class="bi bi-envelope-fill"></i>'
+      href: "mailto:muyamamonica@gmail.com"
+      aria-label: "Email Monica Muyama"
+    - text: '<i class="bi bi-linkedin"></i>'
+      href: "https://www.linkedin.com/in/monica-muyama-83333a219"
+      aria-label: "Monica Muyama on LinkedIn"
+      target: _blank
+      rel: noopener noreferrer
+    - text: '<i class="bi bi-github"></i>'
+      href: "https://github.com/monicamuyama"
+      aria-label: "Monica Muyama on GitHub"
+      target: _blank
+      rel: noopener noreferrer
+    - text: '<i class="bi bi-file-earmark-person-fill"></i>'
+      href: "/cv.pdf"
+      aria-label: "Download Monica Muyama CV"
+      target: _blank
+      rel: noopener noreferrer
+---
+
+::: {#hero}
+:::
+
+I build ML and backend systems that ship — for healthcare, fintech, and urban operations.
+Software Engineer student from Makerere University, Kampala Uganda.
+Open to full-time and contract roles in Kampala or remote.
+
+---
+
+## Selected Work
+
+```{=html}
+<div id="selectedWorkCarousel" class="carousel slide selected-work-carousel" data-bs-ride="false" data-bs-interval="false">
+  <div class="carousel-inner">
+    <div class="carousel-item active">
+      <div class="project-scroll-card project-scroll-card-full project-bg-loan">
+        <p class="project-scroll-label">Loan Default Prediction</p>
+        <p class="project-scroll-desc">Credit-risk model trained on 50,000+ loan records. Combines XGBoost with SHAP explanations so loan officers can understand every prediction — not just accept a black-box score. 88% AUC on held-out data.</p>
+        <div class="project-scroll-pills">
+          <span class="stack-pill">Python</span>
+          <span class="stack-pill">XGBoost</span>
+          <span class="stack-pill">SHAP</span>
+        </div>
+        <div class="project-scroll-links">
+          <a href="projects/loan-default.html" class="project-link">Case study →</a>
+          <a href="https://github.com/monicamuyama" class="project-link" target="_blank" rel="noopener noreferrer">GitHub →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="carousel-item">
+      <div class="project-scroll-card project-scroll-card-full project-bg-pipeline">
+        <p class="project-scroll-label">Automated Data Pipeline</p>
+        <p class="project-scroll-desc">Reproducible ETL workflow for multi-site health research data spread across 6 collection sites. Standardises formats, flags anomalies, and loads to PostgreSQL — cutting prep time from hours to under 20 minutes.</p>
+        <div class="project-scroll-pills">
+          <span class="stack-pill">Python</span>
+          <span class="stack-pill">Pandas</span>
+          <span class="stack-pill">PostgreSQL</span>
+        </div>
+        <div class="project-scroll-links">
+          <a href="projects/data-pipeline.html" class="project-link">Case study →</a>
+          <a href="https://github.com/monicamuyama" class="project-link" target="_blank" rel="noopener noreferrer">GitHub →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="carousel-item">
+      <div class="project-scroll-card project-scroll-card-full project-bg-rag">
+        <p class="project-scroll-label">RAG System</p>
+        <p class="project-scroll-desc">Retrieval-augmented generation for policy document libraries — grounded answers without hallucination. Indexes 200+ documents with FAISS, returns sourced answers via FastAPI in under 1 second.</p>
+        <div class="project-scroll-pills">
+          <span class="stack-pill">LangChain</span>
+          <span class="stack-pill">FAISS</span>
+          <span class="stack-pill">FastAPI</span>
+        </div>
+        <div class="project-scroll-links">
+          <a href="projects/rag-system.html" class="project-link">Case study →</a>
+          <a href="https://github.com/monicamuyama" class="project-link" target="_blank" rel="noopener noreferrer">GitHub →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="carousel-item">
+      <div class="project-scroll-card project-scroll-card-full project-bg-sortify">
+        <p class="project-scroll-label">Sortify</p>
+        <p class="project-scroll-desc">Smart waste management combining computer vision, IoT, and routing logic for Kampala's collection teams. PyTorch model classifies 8 waste categories at ~90% accuracy, feeding a real-time Next.js dashboard.</p>
+        <div class="project-scroll-pills">
+          <span class="stack-pill">PyTorch</span>
+          <span class="stack-pill">FastAPI</span>
+          <span class="stack-pill">Next.js</span>
+        </div>
+        <div class="project-scroll-links">
+          <a href="projects/sortify.html" class="project-link">Case study →</a>
+          <a href="https://github.com/monicamuyama" class="project-link" target="_blank" rel="noopener noreferrer">GitHub →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="carousel-control-prev selected-work-nav selected-work-nav-prev" type="button" data-bs-target="#selectedWorkCarousel" data-bs-slide="prev" aria-label="Previous project">
+    <span class="selected-work-arrow" aria-hidden="true">←</span>
+  </button>
+  <button class="carousel-control-next selected-work-nav selected-work-nav-next" type="button" data-bs-target="#selectedWorkCarousel" data-bs-slide="next" aria-label="Next project">
+    <span class="selected-work-arrow" aria-hidden="true">→</span>
+  </button>
+</div>
+```
+
+---
+
+## What I Do
+
+**Machine Learning** — Classification, retrieval, and applied prediction models.
+
+**Backend Engineering** — APIs, services, and workflows that hold up in production.
+
+**Data Systems** — Cleaning, pipelines, and analytics-ready data structures.
+
+**Applied Impact** — Healthcare, fintech, and urban systems with real constraints.
+
+---
+
+## Technical Skills
+
+**Languages** — Python · PHP · SQL
+
+**Data Science** — Pandas · NumPy · scikit-learn
+
+**Backend** — FastAPI · Laravel · REST APIs
+
+**Tools** — Docker · Git · Quarto
+
+---
+
+## Experience
+
+**Refactory Academy** — *Apprentice*
+
+- Built a RAG system using LangChain and FAISS to power customer and sales support, enabling sourced answers from policy documents in under a second.
+- Scraped and processed web data to feed downstream analytics pipelines, reducing manual data collection effort significantly.
+
+**ACE-IDIS** — *Intern Volunteer*
+
+- Designed structured data schemas to standardise inconsistent research data across multiple collection sites.
+- Built Python ETL pipelines that automated extraction, transformation, and loading of health research data into analysis-ready formats.
+- Developed data extraction workflows and contributed features to a Next.js web application used by the research team.
+
+**Makerere University ICT** — *Network Volunteer*
+
+- Managed Docker and Jenkins deployments, keeping CI/CD workflows stable for the university's internal services.
+- Implemented ELK Stack monitoring to surface infrastructure issues before they affected users.
+- Automated repetitive admin tasks with Bash scripts, freeing up engineering time for higher-priority work.
+
+---
+
+## Education
+
+**Makerere University** — BSc Software Engineering, 2021–2026
+
+---
+
+## Interests
+
+AI for social good · Financial inclusion · Urban systems · Sustainability · Data storytelling
+
+---
+
+Open to full-time and contract work in ML engineering, data systems, and backend roles.
+Based in Kampala, open to remote.
+
+[Get in touch](contact.html){.btn-primary-custom}
+[Email me](mailto:muyamamonica@gmail.com){.btn-outline-custom}

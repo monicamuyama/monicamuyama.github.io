@@ -1,0 +1,54 @@
+---
+title: ""
+pagetitle: "Blog — Muyama Monica"
+toc: false
+page-layout: full
+---
+
+<div class="page-shell page-shell-main">
+
+<p class="section-label">Writing</p>
+<h1 class="section-title">Blog & Insights</h1>
+<p class="section-sub">Field notes on graph ML, retrieval systems, and product engineering for East African markets.</p>
+
+<div class="blog-grid">
+
+<div class="blog-card">
+<div class="blog-date">July 2025 · 9 min read</div>
+<div class="blog-card-title">Self-hosted RAG in production: what changed</div>
+<p class="blog-card-excerpt">
+A practical breakdown of moving from quick prototypes to a self-hosted RAG stack: retrieval quality, chunking trade-offs, vector DB tuning, and latency budgets.
+</p>
+<div class="tag-list blog-tags">
+<span class="tag">RAG</span><span class="tag">LangChain</span><span class="tag">Qdrant</span>
+</div>
+<a href="blog/rag-from-scratch.html" class="project-link">Read →</a>
+</div>
+
+<div class="blog-card">
+<div class="blog-date">June 2025 · 7 min read</div>
+<div class="blog-card-title">Graph neural networks for AMR surveillance</div>
+<p class="blog-card-excerpt">
+How we model antimicrobial resistance as a network problem, where graph structure captures referral pathways and reveals risk hubs that tabular models often miss.
+</p>
+<div class="tag-list blog-tags">
+<span class="tag">GNN</span><span class="tag">PyTorch</span><span class="tag">Healthcare</span>
+</div>
+<a href="blog/sortify-ml.html" class="project-link">Read →</a>
+</div>
+
+<div class="blog-card">
+<div class="blog-date">May 2025 · 6 min read</div>
+<div class="blog-card-title">Designing payments systems for Uganda</div>
+<p class="blog-card-excerpt">
+Lessons from building fintech rails in local contexts: mobile money constraints, settlement risk, fraud controls, and where product design meets infrastructure.
+</p>
+<div class="tag-list blog-tags">
+<span class="tag">Fintech</span><span class="tag">Uganda</span><span class="tag">Backend</span>
+</div>
+<a href="blog/xgboost-vs-dl.html" class="project-link">Read →</a>
+</div>
+
+</div>
+
+</div>

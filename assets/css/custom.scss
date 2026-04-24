@@ -1,0 +1,97 @@
+/*-- scss:defaults --*/
+
+// ─── Core Palette ───────────────────────────────────────────────
+$primary:         #0f7ea8;
+$secondary:       #b85c38;
+$accent:          #0ea37c;
+$dark:            #172033;
+$light:           #faf8f4;
+$muted:           #6b7280;
+$surface:         #ffffff;
+$surface-alt:     #f4efe7;
+$border:          #d9e2ec;
+
+// ─── Typography ─────────────────────────────────────────────────
+$font-family-sans-serif: 'DM Sans', system-ui, sans-serif;
+$headings-font-family:   'Fraunces', Georgia, serif;
+$font-size-base:         1rem;
+$line-height-base:       1.7;
+$headings-font-weight:   700;
+$headings-line-height:   1.2;
+
+// ─── Layout ─────────────────────────────────────────────────────
+$body-bg:         #faf8f4;
+$body-color:      #172033;
+$link-color:      $primary;
+$link-hover-color: darken($primary, 10%);
+$border-radius:   0.5rem;
+$border-radius-lg: 1rem;
+
+/*-- scss:rules --*/
+
+// ─── Google Fonts ────────────────────────────────────────────────
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+// ─── Navbar ──────────────────────────────────────────────────────
+.navbar {
+  border-bottom: 1px solid $border;
+  background: rgba(250, 248, 244, 0.92) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.03);
+
+  .navbar-brand {
+    font-family: $headings-font-family;
+    font-weight: 700;
+    font-size: 1.2rem;
+    color: $dark !important;
+    letter-spacing: -0.02em;
+  }
+
+  .nav-link {
+    font-weight: 500;
+    font-size: 0.92rem;
+    color: #4b5563 !important;
+    transition: color 0.2s;
+    &:hover, &.active {
+      color: $primary !important;
+    }
+  }
+}
+
+// ─── Code blocks ─────────────────────────────────────────────────
+code, pre {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.875rem;
+}
+
+pre {
+  border-radius: $border-radius;
+  border: 1px solid $border;
+  background: #f8fafc;
+}
+
+// ─── Footer ──────────────────────────────────────────────────────
+.nav-footer {
+  border-top: 1px solid $border;
+  font-size: 0.85rem;
+  color: #6b7280;
+  background: #faf8f4;
+  padding: 1.5rem 0;
+}
+
+// ─── Callout boxes ───────────────────────────────────────────────
+.callout {
+  border-radius: $border-radius;
+  border-left-width: 4px;
+}
+
+// ─── Tables ──────────────────────────────────────────────────────
+.table {
+  font-size: 0.92rem;
+}
+
+.table th,
+.table td {
+  border-color: $border;
+}
