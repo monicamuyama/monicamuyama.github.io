@@ -1,2 +1,12 @@
 /.quarto/
-**/*.quarto_ipynb
+/_site/
+*.py[cod]
+__pycache__/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.ipynb_checkpoints/
+.virtual_documents/
+*.log
