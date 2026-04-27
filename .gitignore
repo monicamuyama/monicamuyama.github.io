@@ -1,5 +1,4 @@
 /.quarto/
-/_site/
 *.py[cod]
 __pycache__/
 .env
@@ -10,3 +9,5 @@ Thumbs.db
 *.ipynb_checkpoints/
 .virtual_documents/
 *.log
+
+**/*.quarto_ipynb

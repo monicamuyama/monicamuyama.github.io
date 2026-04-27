@@ -5,7 +5,7 @@ project:
 website:
   title: "Muyama Monica"
   description: "Data Scientist & Software Engineer — ML, Backend, Real-World Systems"
-  site-url: "https://monicamuyama.github.io"
+  site-url: "https://monicamuyama.github.io/monicamuyama.github.io"
 
   navbar:
     right:
