@@ -1,11 +1,11 @@
 project:
   type: website
-  output-dir: docs
+  output-dir: _site
 
 website:
   title: "Muyama Monica"
   description: "Data Scientist & Software Engineer — ML, Backend, Real-World Systems"
-  site-url: https://monicamuyama.github.io
+  site-url: "https://monicamuyama.github.io"
 
   navbar:
     right:
