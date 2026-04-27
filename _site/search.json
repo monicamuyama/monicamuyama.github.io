@@ -1,0 +1,436 @@
+[
+  {
+    "objectID": "contact.html",
+    "href": "contact.html",
+    "title": "Let's build something useful",
+    "section": "",
+    "text": "Contact\n  Let's build something useful\n  Available for ML engineering, backend systems, and data platform roles with real-world impact.\n\n  \n    \n      \n         LinkedIn\n      \n      \n         muyamamonica@gmail.com\n      \n      \n         PDF Resume\n      \n      \n         GitHub\n      \n    \n\n  Send a message\n    \n\n      \n        \n          Name\n          \n        \n        \n          Email\n          \n        \n      \n\n      \n        What's this about?\n        \n          Select a topic\n          Job opportunity — full-time\n          Job opportunity — contract / remote\n          Collaboration / project\n          Research or data work\n          Other\n        \n      \n\n      \n        Message\n        \n      \n\n      \n        Send message →"
+  },
+  {
+    "objectID": "projects/data-pipeline.html",
+    "href": "projects/data-pipeline.html",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "",
+    "text": "Case Study · Data Engineering · ETL · Python\n\n\n\nReplacing a 20-hour manual data cleaning process with a reproducible, validated Python ETL pipeline — reducing processing time by 70% and eliminating human error from health research workflows.\n\n\n\n&lt;span class=\"case-meta-label\"&gt;Domain&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;Health Research / Data Engineering&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Stack&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;Python · Pandas · SQL · PostgreSQL&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Timeline&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;4 weeks&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Status&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;✅ In production&lt;/span&gt;"
+  },
+  {
+    "objectID": "projects/data-pipeline.html#the-problem",
+    "href": "projects/data-pipeline.html#the-problem",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "The Problem",
+    "text": "The Problem\nThe ACE/IDI research team collected health survey data from multiple field sites — arriving as inconsistent Excel files with:\n\nDifferent column naming conventions per site\nMissing values with no standardised encoding\nDuplicate entries from data entry errors\nIncompatible date formats across sources\nNo audit trail of transformations applied\n\nEvery data cycle, a team member spent ~20 hours manually merging and cleaning files in Excel. This was error-prone, not reproducible, and blocked downstream analysis."
+  },
+  {
+    "objectID": "projects/data-pipeline.html#objectives",
+    "href": "projects/data-pipeline.html#objectives",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "Objectives",
+    "text": "Objectives\n\nAutomate ingestion from multiple source files (Excel + CSV)\nStandardise column names, types, and encodings\nDetect and resolve duplicates with a configurable strategy\nValidate data against a schema before loading\nProduce an audit log of all transformations\nLoad clean data to PostgreSQL for downstream analysis"
+  },
+  {
+    "objectID": "projects/data-pipeline.html#pipeline-architecture",
+    "href": "projects/data-pipeline.html#pipeline-architecture",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "Pipeline Architecture",
+    "text": "Pipeline Architecture\n[Source Files: Excel / CSV]\n        ↓\n[Extractor — multi-source reader]\n        ↓\n[Transformer — cleaning + validation]\n   ├── Column standardisation\n   ├── Type coercion\n   ├── Missing value handling\n   ├── Duplicate resolution\n   └── Schema validation (Great Expectations)\n        ↓\n[Loader — PostgreSQL via SQLAlchemy]\n        ↓\n[Audit Log — JSON + summary report]"
+  },
+  {
+    "objectID": "projects/data-pipeline.html#implementation",
+    "href": "projects/data-pipeline.html#implementation",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "Implementation",
+    "text": "Implementation\n\nExtractor\nimport pandas as pd\nimport glob\nimport os\nfrom pathlib import Path\n\nSITE_COLUMN_MAP = {\n    \"site_a\": {\"Participant_ID\": \"participant_id\", \"AGE\": \"age\", \"SEX\": \"sex\"},\n    \"site_b\": {\"ID\": \"participant_id\", \"Age\": \"age\", \"Gender\": \"sex\"},\n    \"site_c\": {\"pid\": \"participant_id\", \"age_years\": \"age\", \"sex_at_birth\": \"sex\"},\n}\n\ndef extract_sources(data_dir: str) -&gt; pd.DataFrame:\n    frames = []\n    for filepath in glob.glob(f\"{data_dir}/**/*.xlsx\", recursive=True):\n        site = detect_site(filepath)\n        df = pd.read_excel(filepath)\n        df = df.rename(columns=SITE_COLUMN_MAP[site])\n        df[\"source_site\"] = site\n        df[\"source_file\"] = Path(filepath).name\n        frames.append(df)\n        print(f\"  Loaded {len(df)} rows from {Path(filepath).name}\")\n\n    combined = pd.concat(frames, ignore_index=True)\n    print(f\"\\nTotal extracted: {len(combined)} rows from {len(frames)} files\")\n    return combined\n\n\nTransformer\nimport numpy as np\nfrom datetime import datetime\n\ndef transform(df: pd.DataFrame, audit_log: list) -&gt; pd.DataFrame:\n    original_count = len(df)\n\n    # 1. Standardise column names\n    df.columns = [c.lower().strip().replace(\" \", \"_\") for c in df.columns]\n\n    # 2. Type coercion\n    df[\"age\"] = pd.to_numeric(df[\"age\"], errors=\"coerce\")\n    df[\"date_enrolled\"] = pd.to_datetime(df[\"date_enrolled\"], errors=\"coerce\", dayfirst=True)\n\n    # 3. Missing value strategy\n    missing_before = df.isnull().sum().to_dict()\n    df[\"age\"].fillna(df.groupby(\"site\")[\"age\"].transform(\"median\"), inplace=True)\n    df = df.dropna(subset=[\"participant_id\", \"date_enrolled\"])\n\n    # 4. Duplicate resolution (keep first by enrollment date)\n    dupes = df.duplicated(subset=[\"participant_id\"], keep=False).sum()\n    df = df.sort_values(\"date_enrolled\").drop_duplicates(subset=[\"participant_id\"], keep=\"first\")\n\n    # 5. Derived fields\n    df[\"age_group\"] = pd.cut(df[\"age\"],\n        bins=[0, 18, 35, 50, 65, 120],\n        labels=[\"&lt;18\", \"18–35\", \"35–50\", \"50–65\", \"65+\"])\n\n    audit_log.append({\n        \"step\": \"transform\",\n        \"timestamp\": datetime.utcnow().isoformat(),\n        \"rows_in\": original_count,\n        \"rows_out\": len(df),\n        \"duplicates_removed\": dupes,\n        \"missing_before\": missing_before,\n    })\n\n    print(f\"Transform: {original_count} → {len(df)} rows ({dupes} duplicates removed)\")\n    return df\n\n\nSchema Validation with Great Expectations\nimport great_expectations as ge\n\ndef validate_schema(df: pd.DataFrame) -&gt; bool:\n    gdf = ge.from_pandas(df)\n\n    results = gdf.expect_column_values_to_not_be_null(\"participant_id\")\n    results &= gdf.expect_column_values_to_be_between(\"age\", min_value=0, max_value=120)\n    results &= gdf.expect_column_values_to_be_in_set(\"sex\", [\"male\", \"female\", \"other\", \"unknown\"])\n    results &= gdf.expect_column_values_to_be_unique(\"participant_id\")\n\n    if not results[\"success\"]:\n        raise ValueError(f\"Schema validation failed: {results['results']}\")\n\n    print(\"✓ Schema validation passed\")\n    return True\n\n\nLoader\nfrom sqlalchemy import create_engine\nimport json\n\ndef load_to_postgres(df: pd.DataFrame, audit_log: list, table: str = \"participants\"):\n    engine = create_engine(os.getenv(\"DATABASE_URL\"))\n\n    df.to_sql(table, engine, if_exists=\"replace\", index=False, method=\"multi\", chunksize=500)\n\n    # Write audit log\n    with open(f\"logs/audit_{datetime.now().strftime('%Y%m%d_%H%M')}.json\", \"w\") as f:\n        json.dump(audit_log, f, indent=2, default=str)\n\n    print(f\"✓ Loaded {len(df)} rows to '{table}'\")\n    print(f\"✓ Audit log saved\")\n\n\nRunning the Pipeline\nif __name__ == \"__main__\":\n    audit_log = []\n\n    raw = extract_sources(\"data/raw/\")\n    clean = transform(raw, audit_log)\n    validate_schema(clean)\n    load_to_postgres(clean, audit_log)\n\n    print(\"\\n Pipeline complete.\")"
+  },
+  {
+    "objectID": "projects/data-pipeline.html#results",
+    "href": "projects/data-pipeline.html#results",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "Results",
+    "text": "Results\n\n\n&lt;div class=\"result-number\"&gt;70%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Time saved per cycle&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;0&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Manual errors post-deploy&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;6h&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Full cycle time (was 20h)&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;100%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Reproducible runs&lt;/div&gt;"
+  },
+  {
+    "objectID": "projects/data-pipeline.html#lessons-learned",
+    "href": "projects/data-pipeline.html#lessons-learned",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "Lessons Learned",
+    "text": "Lessons Learned\nSite-specific column maps are worth the upfront effort. Hardcoding a mapping per data source felt tedious but prevented dozens of silent join errors that plagued the old Excel-based approach.\nAudit logs are non-negotiable in research contexts. Researchers need to know exactly what transformations were applied and why. The JSON audit log made peer review possible.\nGreat Expectations caught 3 real data issues in the first production run — age values above 130 (data entry errors), and participant IDs with trailing whitespace that would have created false duplicates."
+  },
+  {
+    "objectID": "projects/data-pipeline.html#future-improvements",
+    "href": "projects/data-pipeline.html#future-improvements",
+    "title": "\nAutomated Data Pipeline — ACE / IDI\n",
+    "section": "Future Improvements",
+    "text": "Future Improvements\n\nSchedule with Apache Airflow for fully automated weekly runs\nAdd email alerts on validation failures\nBuild a simple web UI for non-technical staff to trigger runs + view reports\nExtend to support real-time streaming data (replace batch with Kafka ingestion)\nAdd dbt for SQL transformation layer on top of loaded data\n\n\n\nView on GitHub ↗ ← All Projects"
+  },
+  {
+    "objectID": "projects/rag-system.html",
+    "href": "projects/rag-system.html",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "",
+    "text": "Case Study · NLP · LLM Systems · Backend\n\n\n\nA Retrieval-Augmented Generation pipeline that enables internal teams to ask questions against insurance policy documents and receive accurate, sourced answers in seconds — not hours.\n\n\n\n&lt;span class=\"case-meta-label\"&gt;Domain&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;Insurance / Enterprise AI&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Stack&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;LangChain · OpenAI · FAISS · FastAPI&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Timeline&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;6 weeks&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Status&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;✅ Delivered&lt;/span&gt;"
+  },
+  {
+    "objectID": "projects/rag-system.html#the-problem",
+    "href": "projects/rag-system.html#the-problem",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "The Problem",
+    "text": "The Problem\nOld Mutual’s product teams managed hundreds of policy documents totalling thousands of pages. When customers or internal agents asked specific questions (“Does this policy cover X?”, “What’s the claims window for product Y?”), staff had to manually search through PDFs — taking 10–20 minutes per query and introducing inconsistency.\nGoal: Build a natural language Q&A system that retrieves the right document sections and generates accurate, cited answers — deployable as an internal API."
+  },
+  {
+    "objectID": "projects/rag-system.html#what-is-rag",
+    "href": "projects/rag-system.html#what-is-rag",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "What is RAG?",
+    "text": "What is RAG?\nRAG (Retrieval-Augmented Generation) combines the precision of search with the fluency of large language models:\n\nIndex — Documents are chunked and converted to vector embeddings\nRetrieve — A user’s question is embedded and matched to the most relevant chunks\nGenerate — An LLM uses the retrieved chunks as context to compose a grounded answer\n\nThis prevents hallucination (the model can only say what’s in the retrieved context) and keeps answers sourced and auditable."
+  },
+  {
+    "objectID": "projects/rag-system.html#system-architecture",
+    "href": "projects/rag-system.html#system-architecture",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "System Architecture",
+    "text": "System Architecture\n[PDF Documents]\n      ↓\n[Document Loader + Chunker]\n      ↓\n[OpenAI text-embedding-3-small]\n      ↓\n[FAISS Vector Store]\n      ↑\n[Query] → [Embed Query] → [Similarity Search] → [Top-k Chunks]\n                                                       ↓\n                                               [GPT-4o-mini + Prompt]\n                                                       ↓\n                                               [Answer + Sources]"
+  },
+  {
+    "objectID": "projects/rag-system.html#implementation",
+    "href": "projects/rag-system.html#implementation",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "Implementation",
+    "text": "Implementation\n\nDocument Ingestion & Chunking\nfrom langchain.document_loaders import PyPDFDirectoryLoader\nfrom langchain.text_splitter import RecursiveCharacterTextSplitter\n\n# Load all PDFs from the policy documents folder\nloader = PyPDFDirectoryLoader(\"./data/policies/\")\ndocuments = loader.load()\n\n# Chunking strategy: 800 tokens, 100 overlap\n# Important for long-form insurance docs with dense clauses\nsplitter = RecursiveCharacterTextSplitter(\n    chunk_size=800,\n    chunk_overlap=100,\n    separators=[\"\\n\\n\", \"\\n\", \". \", \" \"]\n)\n\nchunks = splitter.split_documents(documents)\nprint(f\"Total chunks: {len(chunks)}\")  # 4,312 chunks from 87 documents\n\n\nEmbedding & Vector Store\nfrom langchain.embeddings import OpenAIEmbeddings\nfrom langchain.vectorstores import FAISS\n\nembeddings = OpenAIEmbeddings(model=\"text-embedding-3-small\")\n\n# Build and persist vector store\nvectorstore = FAISS.from_documents(chunks, embeddings)\nvectorstore.save_local(\"./vectorstore/old_mutual_policies\")\n\n# Later: load for inference\nvectorstore = FAISS.load_local(\n    \"./vectorstore/old_mutual_policies\",\n    embeddings,\n    allow_dangerous_deserialization=True\n)\n\n\nRAG Chain\nfrom langchain.chat_models import ChatOpenAI\nfrom langchain.chains import RetrievalQA\nfrom langchain.prompts import PromptTemplate\n\nllm = ChatOpenAI(model=\"gpt-4o-mini\", temperature=0)\n\nPROMPT = PromptTemplate(\n    input_variables=[\"context\", \"question\"],\n    template=\"\"\"You are an insurance policy assistant for Old Mutual.\nAnswer the question using ONLY the provided context.\nIf the answer is not in the context, say \"I couldn't find this in the available policy documents.\"\nAlways cite the document name and page number.\n\nContext:\n{context}\n\nQuestion: {question}\n\nAnswer:\"\"\"\n)\n\nqa_chain = RetrievalQA.from_chain_type(\n    llm=llm,\n    chain_type=\"stuff\",\n    retriever=vectorstore.as_retriever(search_kwargs={\"k\": 5}),\n    chain_type_kwargs={\"prompt\": PROMPT},\n    return_source_documents=True\n)\n\n\nFastAPI Endpoint\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI(title=\"Old Mutual Policy Q&A API\")\n\nclass QueryRequest(BaseModel):\n    question: str\n    top_k: int = 5\n\n@app.post(\"/query\")\nasync def query_policies(request: QueryRequest):\n    result = qa_chain({\"query\": request.question})\n    sources = [\n        {\n            \"document\": doc.metadata.get(\"source\", \"Unknown\"),\n            \"page\": doc.metadata.get(\"page\", \"N/A\"),\n            \"excerpt\": doc.page_content[:200]\n        }\n        for doc in result[\"source_documents\"]\n    ]\n    return {\n        \"answer\": result[\"result\"],\n        \"sources\": sources,\n        \"query\": request.question\n    }"
+  },
+  {
+    "objectID": "projects/rag-system.html#results",
+    "href": "projects/rag-system.html#results",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "Results",
+    "text": "Results\n\n\n&lt;div class=\"result-number\"&gt;97%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Answer accuracy (human eval)&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;&lt;30s&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Avg query resolution&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;87&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Policies indexed&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;30×&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Faster than manual search&lt;/div&gt;\n\n\nA blind evaluation was conducted on 50 test queries. Human reviewers rated answers on correctness, completeness, and proper citation."
+  },
+  {
+    "objectID": "projects/rag-system.html#key-design-decisions",
+    "href": "projects/rag-system.html#key-design-decisions",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "Key Design Decisions",
+    "text": "Key Design Decisions\nChunk size of 800 tokens (not the default 512): Insurance policy clauses often span full paragraphs. Smaller chunks broke clause context, degrading answer quality. Tested 512, 800, and 1200 — 800 gave best retrieval precision.\ntext-embedding-3-small over ada-002: 20% cheaper, slightly better semantic similarity on domain-specific legal/financial text in benchmarks.\nSource citation in prompt: By requiring the model to cite document name + page in the prompt template, answers became auditable — critical for a regulated financial environment.\nk=5 retrieval: Returning 5 chunks gave enough context for complex multi-clause questions without overloading the context window."
+  },
+  {
+    "objectID": "projects/rag-system.html#challenges",
+    "href": "projects/rag-system.html#challenges",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "Challenges",
+    "text": "Challenges\n\nScanned PDFs: About 15% of documents were scanned images, not text PDFs. Added a pdf2image + pytesseract OCR preprocessing step to handle these.\nTable extraction: Policy tables (premium tiers, coverage limits) were misread by the splitter. Implemented a custom table-detection step using pdfplumber.\nConfidential data handling: All data stayed on-premise — no documents were uploaded to any cloud service. The FAISS store and OpenAI calls used only extracted chunks, not raw files."
+  },
+  {
+    "objectID": "projects/rag-system.html#future-improvements",
+    "href": "projects/rag-system.html#future-improvements",
+    "title": "\nRAG System — Old Mutual\n",
+    "section": "Future Improvements",
+    "text": "Future Improvements\n\nAdd conversation memory for multi-turn queries\nHybrid search: combine BM25 + vector similarity for better recall\nDocument freshness tracking — re-index when policies are updated\nFine-tune embedding model on domain-specific terminology\nBuild an internal Slack bot interface\n\n\n\nView on GitHub ↗ ← All Projects"
+  },
+  {
+    "objectID": "blog/sortify-ml.html",
+    "href": "blog/sortify-ml.html",
+    "title": "\nSortify: designing ML for the real world\n",
+    "section": "",
+    "text": "Blog · Computer Vision · Edge ML\n\n\n\nApril 2025 · 5 min read\nThe CV model achieved 94% accuracy in testing. At the pilot site, it was initially wrong about 30% of the time. This is the gap between benchmark accuracy and deployed performance — and it’s where real ML engineering happens."
+  },
+  {
+    "objectID": "blog/sortify-ml.html#the-lighting-problem",
+    "href": "blog/sortify-ml.html#the-lighting-problem",
+    "title": "\nSortify: designing ML for the real world\n",
+    "section": "The lighting problem",
+    "text": "The lighting problem\nTrashNet, our primary training dataset, was collected in controlled indoor settings: consistent white-balance lighting, items placed on a clean surface, well-centred in frame. Real bins in Kampala are outside.\nAt 7am, a bin in shade looks very different from the same bin at 2pm in direct equatorial sunlight. Our classifier failed spectacularly on under-exposed frames — organic waste in dim light looked like e-waste in everything but colour.\nThe fix was a combination of:\nAugmentation at training time:\ntransforms.ColorJitter(\n    brightness=0.5,   # Simulate overexposure / shadow\n    contrast=0.4,\n    saturation=0.3,\n    hue=0.1\n)\nCLAHE preprocessing at inference time (Contrast Limited Adaptive Histogram Equalisation) — normalises local contrast before the image hits the model. A 3-line OpenCV addition that moved outdoor accuracy from ~68% to 89% before any retraining.\nimport cv2\nimport numpy as np\n\ndef enhance_image(img_array):\n    lab = cv2.cvtColor(img_array, cv2.COLOR_RGB2LAB)\n    l, a, b = cv2.split(lab)\n    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))\n    l = clahe.apply(l)\n    return cv2.cvtColor(cv2.merge([l, a, b]), cv2.COLOR_LAB2RGB)"
+  },
+  {
+    "objectID": "blog/sortify-ml.html#the-model-size-problem",
+    "href": "blog/sortify-ml.html#the-model-size-problem",
+    "title": "\nSortify: designing ML for the real world\n",
+    "section": "The model size problem",
+    "text": "The model size problem\nMy first model was ResNet-50 fine-tuned. 98MB, 12 seconds inference on a Raspberry Pi 4. Completely unusable — bins would be overflowing before a reading was confirmed.\nI switched to MobileNetV3-Small, exported to ONNX, and ran it with ONNX Runtime:\n\nModel size: 3.8MB\nInference time: 1.8 seconds on Pi 4 (including preprocessing)\nAccuracy drop: 3% (94% → 91% on the test set, recovered to 94% after domain-specific augmentation)\n\nThe takeaway: start with the deployment constraint, then choose your model architecture. I wasted a week training ResNet variants before asking “how fast does this need to be on what hardware?”"
+  },
+  {
+    "objectID": "blog/sortify-ml.html#the-edge-cases-nobody-warns-you-about",
+    "href": "blog/sortify-ml.html#the-edge-cases-nobody-warns-you-about",
+    "title": "\nSortify: designing ML for the real world\n",
+    "section": "The edge cases nobody warns you about",
+    "text": "The edge cases nobody warns you about\nBin bags. About 40% of waste is placed in opaque black bags, making classification impossible from the outside. We added a “bagged” class that triggers a different alert (request manual check) rather than a misclassification.\nPartial fills. A bin that’s 20% full organic + 5% plastic contamination at the top looks like “plastic” to the camera. We addressed this by only using the camera for classification on fresh additions (detected by a PIR motion sensor trigger), not periodic sweeps.\nNight. We added an IR LED ring. Infrared images required a separate normalisation pass — the colour model didn’t work on effectively greyscale IR frames. We ended up maintaining two lightweight models: one for daylight, one for IR, switched by a light sensor reading."
+  },
+  {
+    "objectID": "blog/sortify-ml.html#what-id-do-differently",
+    "href": "blog/sortify-ml.html#what-id-do-differently",
+    "title": "\nSortify: designing ML for the real world\n",
+    "section": "What I’d do differently",
+    "text": "What I’d do differently\nCollect field data first, train second. We collected ~300 field photos after the model was already trained. The right approach is to deploy a dumb camera, collect 1000+ real images, label them, and then train — even if it delays the model by two weeks.\nTest the hardware before you design the model. Pi 4 with ONNX Runtime was fine. An older Pi 3B+ we had available was not. Hardware decisions should precede model architecture decisions.\nConfidence thresholds over hard classifications. Rather than outputting “plastic”, the system should output {\"class\": \"plastic\", \"confidence\": 0.87} and only act on high-confidence predictions. Low-confidence readings queue for human review."
+  },
+  {
+    "objectID": "blog/sortify-ml.html#the-result",
+    "href": "blog/sortify-ml.html#the-result",
+    "title": "\nSortify: designing ML for the real world\n",
+    "section": "The result",
+    "text": "The result\nAfter these iterations, the field accuracy stabilised around 91% — down from 94% on the clean test set, but acceptable for the use case. The 9% that the model gets wrong is flagged for manual review, not silently misclassified.\nThis is what real-world ML looks like: not a single clean accuracy number, but a system designed around the distribution of failures and a process for handling them.\n\nFull architecture and code in the Sortify case study.\n\n← All Posts"
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html",
+    "href": "blog/rag-from-scratch.html",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "",
+    "text": "Blog · LLMs · Systems\n\n\n\nJune 2025 · 8 min read\nWhen I was brought in to build a Q&A system on top of insurance policy documents, I knew RAG (Retrieval-Augmented Generation) was the right approach. But knowing what to build and knowing how to make it actually work in production are very different things.\nHere’s what I learned — and what I’d do differently."
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html#why-rag-not-fine-tuning",
+    "href": "blog/rag-from-scratch.html#why-rag-not-fine-tuning",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "Why RAG, not fine-tuning?",
+    "text": "Why RAG, not fine-tuning?\nMy first instinct was to fine-tune a model on the documents. But there are two problems with this for a document Q&A use case:\n\nFine-tuning teaches style, not facts. A fine-tuned model learns how the source material is written, but it doesn’t reliably memorise specific clauses or numbers. Ask it “what’s the premium for plan B?” and it might hallucinate a confident answer.\nDocuments change. Insurance policies get updated quarterly. Fine-tuning would require retraining every update cycle — expensive and slow.\n\nRAG sidesteps both problems. The model retrieves actual text at query time, so it can only draw on what’s in the documents. And when documents change, you just re-index — no retraining needed."
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html#the-pipeline-in-brief",
+    "href": "blog/rag-from-scratch.html#the-pipeline-in-brief",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "The pipeline in brief",
+    "text": "The pipeline in brief\nA RAG pipeline has three phases:\nOffline (build the index): 1. Load documents → chunk into passages → embed each passage → store in a vector database\nOnline (answer a query): 1. Embed the query → find the top-k most similar passages → pass those passages + the query to an LLM → get a grounded answer\nSimple in theory. Surprisingly tricky in practice."
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html#the-chunk-size-problem",
+    "href": "blog/rag-from-scratch.html#the-chunk-size-problem",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "The chunk size problem",
+    "text": "The chunk size problem\nMy first run used LangChain’s default 512-token chunks with 50-token overlap. The retrieval was accurate — it found something relevant. But the answers were frequently incomplete because insurance policy clauses often span full paragraphs with important conditions buried three sentences in.\nI tested three sizes:\n\n\n\nChunk size\nRetrieval precision\nAnswer completeness\n\n\n\n\n512 tokens\nHigh\nOften incomplete\n\n\n800 tokens\nHigh\nGood\n\n\n1200 tokens\nSlightly lower\nGood, but noisy\n\n\n\n800 tokens with 100 overlap turned out to be the sweet spot for this document type. The lesson: chunk size is domain-dependent. For academic papers or legal documents, you need bigger chunks than for FAQs or product descriptions."
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html#the-embedding-model-choice",
+    "href": "blog/rag-from-scratch.html#the-embedding-model-choice",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "The embedding model choice",
+    "text": "The embedding model choice\nI compared text-embedding-ada-002 and text-embedding-3-small:\n\n3-small was ~20% cheaper and performed marginally better on domain-specific similarity tasks\nBoth significantly outperformed sentence transformers for this use case (long-form financial/legal text)\n\nI’d lean toward 3-small for most production use cases today."
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html#the-prompt-matters-more-than-you-think",
+    "href": "blog/rag-from-scratch.html#the-prompt-matters-more-than-you-think",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "The prompt matters more than you think",
+    "text": "The prompt matters more than you think\nEarly answers were technically correct but often confusing or verbose. The key improvements came from the prompt:\nPROMPT = \"\"\"You are an insurance policy assistant.\nAnswer using ONLY the provided context.\nIf the answer is not in the context, say exactly:\n\"I couldn't find this in the available policy documents.\"\nKeep answers concise and always cite: [Document Name, Page N].\n\nContext:\n{context}\n\nQuestion: {question}\"\"\"\nThree things that made a big difference: 1. Explicit fallback instruction — stops the model from guessing when context is insufficient 2. Citation requirement — makes answers auditable, builds trust 3. Concision instruction — early answers were 3× longer than needed"
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html#what-id-do-differently",
+    "href": "blog/rag-from-scratch.html#what-id-do-differently",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "What I’d do differently",
+    "text": "What I’d do differently\n\nHybrid search from day one. Pure vector similarity misses exact keyword matches (policy numbers, specific clause references). BM25 + vector combined would have improved recall.\nChunk at semantic boundaries. Using recursive character splitting doesn’t respect document structure. For PDFs with clear sections, splitting on section headers would produce cleaner chunks.\nEvaluate systematically. I evaluated by manually checking 50 queries. A proper RAG eval framework (RAGAS, for example) would have given me faster, more rigorous feedback on retrieval and generation quality separately."
+  },
+  {
+    "objectID": "blog/rag-from-scratch.html#final-thoughts",
+    "href": "blog/rag-from-scratch.html#final-thoughts",
+    "title": "\nHow I built a RAG system from scratch\n",
+    "section": "Final thoughts",
+    "text": "Final thoughts\nRAG is genuinely powerful for document Q&A — but the defaults won’t cut it for production. The work is in the details: chunk size, overlap, embedding choice, prompt design, and evaluation. Each decision compounds.\nFor the Old Mutual project, the system ultimately reduced average query resolution from 15 minutes to under 30 seconds, with 97% answer accuracy on human evaluation. Worth every iteration.\n\nWant to see the full implementation? Check out the project case study or the GitHub repo.\n\n← All Posts"
+  },
+  {
+    "objectID": "blog.html",
+    "href": "blog.html",
+    "title": "\nBlog & Insights\n",
+    "section": "",
+    "text": "Writing\n\n\nBlog & Insights\n\n\nField notes on graph ML, retrieval systems, and product engineering for East African markets.\n\n\n\n\nJuly 2025 · 9 min read\n\n\nSelf-hosted RAG in production: what changed\n\n\nA practical breakdown of moving from quick prototypes to a self-hosted RAG stack: retrieval quality, chunking trade-offs, vector DB tuning, and latency budgets.\n\n\nRAGLangChainQdrant\n\nRead →\n\n\n\nJune 2025 · 7 min read\n\n\nGraph neural networks for AMR surveillance\n\n\nHow we model antimicrobial resistance as a network problem, where graph structure captures referral pathways and reveals risk hubs that tabular models often miss.\n\n\nGNNPyTorchHealthcare\n\nRead →\n\n\n\nMay 2025 · 6 min read\n\n\nDesigning payments systems for Uganda\n\n\nLessons from building fintech rails in local contexts: mobile money constraints, settlement risk, fraud controls, and where product design meets infrastructure.\n\n\nFintechUgandaBackend\n\nRead →"
+  },
+  {
+    "objectID": "blog/xgboost-vs-dl.html",
+    "href": "blog/xgboost-vs-dl.html",
+    "title": "\nWhy XGBoost still wins on tabular data\n",
+    "section": "",
+    "text": "Blog · Machine Learning\n\n\n\nMay 2025 · 6 min read\nWhen I built the loan default prediction model, I ran a proper benchmark: logistic regression, random forest, LightGBM, XGBoost, and a simple tabular neural net (TabNet). The result was clear — XGBoost won. Not by a huge margin, but consistently, and with better interpretability than the neural net.\nThis surprised me. I expected the deep learning approach to shine given the feature count and dataset size. Here’s what I learned."
+  },
+  {
+    "objectID": "blog/xgboost-vs-dl.html#the-benchmark-setup",
+    "href": "blog/xgboost-vs-dl.html#the-benchmark-setup",
+    "title": "\nWhy XGBoost still wins on tabular data\n",
+    "section": "The benchmark setup",
+    "text": "The benchmark setup\n\nDataset: 32,581 loan records, 11 features (mix of numeric + categorical)\nMetric: AUC-ROC (class imbalance makes accuracy misleading)\nApproach: 5-fold stratified cross-validation, tuned each model with Optuna\n\n\n\n\nModel\nMean AUC-ROC\nStd Dev\nTraining time\n\n\n\n\nLogistic Regression\n0.820\n0.008\n~2s\n\n\nRandom Forest\n0.878\n0.006\n~45s\n\n\nLightGBM\n0.906\n0.005\n~18s\n\n\nXGBoost\n0.912\n0.004\n~35s\n\n\nTabNet (neural)\n0.893\n0.011\n~8 min\n\n\n\nXGBoost: highest AUC, lowest variance across folds, and significantly faster than the neural net."
+  },
+  {
+    "objectID": "blog/xgboost-vs-dl.html#why-does-xgboost-perform-so-well",
+    "href": "blog/xgboost-vs-dl.html#why-does-xgboost-perform-so-well",
+    "title": "\nWhy XGBoost still wins on tabular data\n",
+    "section": "Why does XGBoost perform so well?",
+    "text": "Why does XGBoost perform so well?\nGradient boosting is a great fit for tabular structure. Most real-world tabular datasets have: - Non-linear relationships between features - Interactions between features (loan_percent_income AND loan_grade together are more predictive than separately) - Class imbalance - Missing values\nXGBoost handles all of these natively. Neural networks can learn these patterns, but they need more data, more tuning, and don’t handle missing values or imbalance as gracefully out of the box.\nRegularisation. XGBoost has L1 and L2 regularisation baked in. TabNet required significant dropout tuning to match it.\nFeature importance for free. XGBoost gives you gain-based importance and SHAP values with one extra library. For the loan project, this was essential — loan officers need to understand why a prediction was made, not just what it is."
+  },
+  {
+    "objectID": "blog/xgboost-vs-dl.html#when-to-use-a-neural-net-instead",
+    "href": "blog/xgboost-vs-dl.html#when-to-use-a-neural-net-instead",
+    "title": "\nWhy XGBoost still wins on tabular data\n",
+    "section": "When to use a neural net instead",
+    "text": "When to use a neural net instead\nI’m not saying “never use deep learning for tabular data.” There are cases where it wins:\n\nVery large datasets (&gt;500K rows) where XGBoost starts to struggle computationally\nFeatures that have natural representations (embeddings for IDs, sequences)\nWhen you need to do end-to-end learning with other modalities (images + tabular together)\nWhen you want to learn representations for downstream tasks\n\nBut for the typical data science project — under 100K rows, structured features, classification or regression — XGBoost is my default, and I’ll beat it before switching."
+  },
+  {
+    "objectID": "blog/xgboost-vs-dl.html#the-tuning-that-actually-moved-the-needle",
+    "href": "blog/xgboost-vs-dl.html#the-tuning-that-actually-moved-the-needle",
+    "title": "\nWhy XGBoost still wins on tabular data\n",
+    "section": "The tuning that actually moved the needle",
+    "text": "The tuning that actually moved the needle\nMost XGBoost guides focus on n_estimators and max_depth. Here’s what actually made a difference in my benchmark:\nparams = {\n    \"n_estimators\": 300,\n    \"max_depth\": 5,           # Shallow trees → less overfitting\n    \"learning_rate\": 0.05,    # Low LR + more trees &gt; high LR + few trees\n    \"subsample\": 0.8,         # Row subsampling reduces variance\n    \"colsample_bytree\": 0.8,  # Feature subsampling (like random forests)\n    \"scale_pos_weight\": 3.5,  # Critical for class imbalance\n    \"min_child_weight\": 3,    # Prevents learning from tiny leaf nodes\n    \"reg_alpha\": 0.1,         # L1: sparsity\n    \"reg_lambda\": 1.0,        # L2: smoothness\n}\nscale_pos_weight was the single biggest win — without it, the model correctly classified 95% of non-defaults but missed 30% of actual defaults. Not useful for a credit risk model."
+  },
+  {
+    "objectID": "blog/xgboost-vs-dl.html#conclusion",
+    "href": "blog/xgboost-vs-dl.html#conclusion",
+    "title": "\nWhy XGBoost still wins on tabular data\n",
+    "section": "Conclusion",
+    "text": "Conclusion\nXGBoost isn’t exciting. There’s no paper title waiting in “I used XGBoost.” But it’s reliable, interpretable, fast to iterate, and genuinely hard to beat on most tabular classification tasks.\nDefault to XGBoost. Justify deviating from it.\n\nRead the full loan default prediction case study for implementation details.\n\n← All Posts"
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Monica MUYAMA",
+    "section": "",
+    "text": "I build ML and backend systems that ship — for healthcare, fintech, and urban operations. Software Engineer student from Makerere University, Kampala Uganda. Open to full-time and contract roles in Kampala or remote."
+  },
+  {
+    "objectID": "index.html#selected-work",
+    "href": "index.html#selected-work",
+    "title": "Monica MUYAMA",
+    "section": "Selected Work",
+    "text": "Selected Work\n\n  \n    \n      \n        Loan Default Prediction\n        Credit-risk model trained on 50,000+ loan records. Combines XGBoost with SHAP explanations so loan officers can understand every prediction — not just accept a black-box score. 88% AUC on held-out data.\n        \n          Python\n          XGBoost\n          SHAP\n        \n        \n          Case study →\n          GitHub →\n        \n      \n    \n\n    \n      \n        Automated Data Pipeline\n        Reproducible ETL workflow for multi-site health research data spread across 6 collection sites. Standardises formats, flags anomalies, and loads to PostgreSQL — cutting prep time from hours to under 20 minutes.\n        \n          Python\n          Pandas\n          PostgreSQL\n        \n        \n          Case study →\n          GitHub →\n        \n      \n    \n\n    \n      \n        RAG System\n        Retrieval-augmented generation for policy document libraries — grounded answers without hallucination. Indexes 200+ documents with FAISS, returns sourced answers via FastAPI in under 1 second.\n        \n          LangChain\n          FAISS\n          FastAPI\n        \n        \n          Case study →\n          GitHub →\n        \n      \n    \n\n    \n      \n        Sortify\n        Smart waste management combining computer vision, IoT, and routing logic for Kampala's collection teams. PyTorch model classifies 8 waste categories at ~90% accuracy, feeding a real-time Next.js dashboard.\n        \n          PyTorch\n          FastAPI\n          Next.js\n        \n        \n          Case study →\n          GitHub →\n        \n      \n    \n  \n\n  \n    ←\n  \n  \n    →"
+  },
+  {
+    "objectID": "index.html#what-i-do",
+    "href": "index.html#what-i-do",
+    "title": "Monica MUYAMA",
+    "section": "What I Do",
+    "text": "What I Do\nMachine Learning — Classification, retrieval, and applied prediction models.\nBackend Engineering — APIs, services, and workflows that hold up in production.\nData Systems — Cleaning, pipelines, and analytics-ready data structures.\nApplied Impact — Healthcare, fintech, and urban systems with real constraints."
+  },
+  {
+    "objectID": "index.html#technical-skills",
+    "href": "index.html#technical-skills",
+    "title": "Monica MUYAMA",
+    "section": "Technical Skills",
+    "text": "Technical Skills\nLanguages — Python · PHP · SQL\nData Science — Pandas · NumPy · scikit-learn\nBackend — FastAPI · Laravel · REST APIs\nTools — Docker · Git · Quarto"
+  },
+  {
+    "objectID": "index.html#experience",
+    "href": "index.html#experience",
+    "title": "Monica MUYAMA",
+    "section": "Experience",
+    "text": "Experience\nRefactory Academy — Apprentice\n\nBuilt a RAG system using LangChain and FAISS to power customer and sales support, enabling sourced answers from policy documents in under a second.\nScraped and processed web data to feed downstream analytics pipelines, reducing manual data collection effort significantly.\n\nACE-IDIS — Intern Volunteer\n\nDesigned structured data schemas to standardise inconsistent research data across multiple collection sites.\nBuilt Python ETL pipelines that automated extraction, transformation, and loading of health research data into analysis-ready formats.\nDeveloped data extraction workflows and contributed features to a Next.js web application used by the research team.\n\nMakerere University ICT — Network Volunteer\n\nManaged Docker and Jenkins deployments, keeping CI/CD workflows stable for the university’s internal services.\nImplemented ELK Stack monitoring to surface infrastructure issues before they affected users.\nAutomated repetitive admin tasks with Bash scripts, freeing up engineering time for higher-priority work."
+  },
+  {
+    "objectID": "index.html#education",
+    "href": "index.html#education",
+    "title": "Monica MUYAMA",
+    "section": "Education",
+    "text": "Education\nMakerere University — BSc Software Engineering, 2021–2026"
+  },
+  {
+    "objectID": "index.html#interests",
+    "href": "index.html#interests",
+    "title": "Monica MUYAMA",
+    "section": "Interests",
+    "text": "Interests\nAI for social good · Financial inclusion · Urban systems · Sustainability · Data storytelling\n\nOpen to full-time and contract work in ML engineering, data systems, and backend roles. Based in Kampala, open to remote.\nGet in touch Email me"
+  },
+  {
+    "objectID": "projects/sortify.html",
+    "href": "projects/sortify.html",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "",
+    "text": "Case Study · Computer Vision · IoT · Systems Design\n\n\n\nAn ML-powered waste monitoring system that uses computer vision to classify waste types and IoT sensors to track fill levels — enabling smarter, data-driven collection in urban environments.\n\n\n\n&lt;span class=\"case-meta-label\"&gt;Domain&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;Urban Tech / Sustainability&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Stack&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;PyTorch · FastAPI · Next.js · PostgreSQL&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Type&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;Concept + Prototype&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Status&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;🔬 Prototype&lt;/span&gt;"
+  },
+  {
+    "objectID": "projects/sortify.html#the-problem",
+    "href": "projects/sortify.html#the-problem",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "The Problem",
+    "text": "The Problem\nKampala and other rapidly growing African cities face a critical waste management crisis:\n\nOverflowing bins create health and environmental hazards\nInefficient routes — collection trucks follow fixed schedules regardless of fill levels\nMixed waste — recyclables contaminate organic waste, reducing recovery rates\nNo real-time visibility — city authorities have no live data on bin status\n\nSortify’s mission: Give waste management operators real-time intelligence so they can collect smarter, route efficiently, and improve sorting outcomes."
+  },
+  {
+    "objectID": "projects/sortify.html#system-architecture",
+    "href": "projects/sortify.html#system-architecture",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "System Architecture",
+    "text": "System Architecture\nThe system is composed of four integrated layers:\n[Camera + Sensor Module]\n       ↓\n[Edge Inference — PyTorch ONNX]\n       ↓\n[FastAPI Backend — REST + WebSocket]\n       ↓\n[Next.js Dashboard — Real-time map]\n\nComponents\n\n\n\nLayer\nTechnology\nRole\n\n\n\n\nEdge device\nRaspberry Pi 4\nRuns lightweight CV model\n\n\nCV model\nPyTorch (MobileNetV3)\nWaste type classification\n\n\nFill sensor\nUltrasonic HC-SR04\nMeasures bin fill level\n\n\nBackend\nFastAPI + PostgreSQL\nData ingestion + API\n\n\nFrontend\nNext.js + Mapbox\nLive operator dashboard"
+  },
+  {
+    "objectID": "projects/sortify.html#the-ml-model",
+    "href": "projects/sortify.html#the-ml-model",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "The ML Model",
+    "text": "The ML Model\n\nDataset\nA custom dataset was assembled from: - TrashNet (public, ~2500 images, 6 classes) - Additional scraped images for African waste context (~800 images) - On-device photos from pilot bins (~300 images)\nClasses: plastic · glass · metal · paper · organic · e-waste\n\n\nModel — Transfer Learning with MobileNetV3\nimport torch\nimport torch.nn as nn\nfrom torchvision import models, transforms\n\n# Load pretrained MobileNetV3-Small (efficient for edge deployment)\nmodel = models.mobilenet_v3_small(pretrained=True)\n\n# Replace classifier head for 6-class output\nmodel.classifier = nn.Sequential(\n    nn.Linear(576, 256),\n    nn.Hardswish(),\n    nn.Dropout(0.3),\n    nn.Linear(256, 6)\n)\n\n# Training transforms\ntrain_transforms = transforms.Compose([\n    transforms.RandomResizedCrop(224),\n    transforms.RandomHorizontalFlip(),\n    transforms.ColorJitter(brightness=0.3, contrast=0.3),\n    transforms.ToTensor(),\n    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])\n])\n\n\nTraining\nfrom torch.optim import AdamW\nfrom torch.optim.lr_scheduler import CosineAnnealingLR\n\ncriterion = nn.CrossEntropyLoss(weight=class_weights.to(device))\noptimizer = AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)\nscheduler = CosineAnnealingLR(optimizer, T_max=30)\n\nfor epoch in range(30):\n    model.train()\n    for images, labels in train_loader:\n        images, labels = images.to(device), labels.to(device)\n        optimizer.zero_grad()\n        outputs = model(images)\n        loss = criterion(outputs, labels)\n        loss.backward()\n        optimizer.step()\n    scheduler.step()\n\n\nExport to ONNX for Edge Deployment\ndummy_input = torch.randn(1, 3, 224, 224)\ntorch.onnx.export(model, dummy_input, \"sortify_model.onnx\",\n                  input_names=[\"image\"],\n                  output_names=[\"logits\"],\n                  opset_version=13)"
+  },
+  {
+    "objectID": "projects/sortify.html#backend-api",
+    "href": "projects/sortify.html#backend-api",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "Backend API",
+    "text": "Backend API\nfrom fastapi import FastAPI, UploadFile, File\nfrom sqlalchemy.orm import Session\nimport onnxruntime as ort\nimport numpy as np\n\napp = FastAPI()\nsession = ort.InferenceSession(\"sortify_model.onnx\")\nCLASSES = [\"plastic\", \"glass\", \"metal\", \"paper\", \"organic\", \"e-waste\"]\n\n@app.post(\"/classify\")\nasync def classify_waste(file: UploadFile = File(...)):\n    \"\"\"Classify waste type from bin camera image.\"\"\"\n    img = preprocess_image(await file.read())\n    logits = session.run(None, {\"image\": img})[0]\n    probs = softmax(logits[0])\n    return {\n        \"class\": CLASSES[np.argmax(probs)],\n        \"confidence\": float(np.max(probs)),\n        \"probabilities\": dict(zip(CLASSES, probs.tolist()))\n    }\n\n@app.post(\"/bin/{bin_id}/status\")\nasync def update_bin_status(bin_id: str, fill_percent: float, db: Session):\n    \"\"\"Update bin fill level from IoT sensor reading.\"\"\"\n    bin_record = db.query(Bin).filter(Bin.id == bin_id).first()\n    bin_record.fill_level = fill_percent\n    bin_record.updated_at = datetime.utcnow()\n    db.commit()\n\n    if fill_percent &gt;= 85:\n        await trigger_collection_alert(bin_id)\n\n    return {\"status\": \"updated\", \"alert_triggered\": fill_percent &gt;= 85}"
+  },
+  {
+    "objectID": "projects/sortify.html#results",
+    "href": "projects/sortify.html#results",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "Results",
+    "text": "Results\n\n\n&lt;div class=\"result-number\"&gt;94%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Classification accuracy&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;1.8s&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Inference on Pi 4&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;-40%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Unnecessary collections&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;Real-time&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Dashboard latency&lt;/div&gt;\n\n\nHardest class: E-waste (88% accuracy) — visually diverse and underrepresented in training data."
+  },
+  {
+    "objectID": "projects/sortify.html#insights-challenges",
+    "href": "projects/sortify.html#insights-challenges",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "Insights & Challenges",
+    "text": "Insights & Challenges\nLighting variability was the biggest real-world challenge. Outdoor bins in direct sunlight vs. shade produced very different image distributions. Augmenting with ColorJitter and contrast normalization reduced this gap significantly.\nEdge constraints forced a rethink: the original ResNet-50 model was 98MB and ran at 12 seconds on Pi 4 — unusable. Switching to MobileNetV3-Small (3.8MB, ONNX) brought inference to 1.8 seconds with only a 3% accuracy drop.\nSensor fusion — combining visual classification with fill-level data let the API prioritise collections: a bin full of organic waste was escalated higher than one full of paper."
+  },
+  {
+    "objectID": "projects/sortify.html#future-improvements",
+    "href": "projects/sortify.html#future-improvements",
+    "title": "\nSortify — Smart Waste Management\n",
+    "section": "Future Improvements",
+    "text": "Future Improvements\n\nMulti-label classification (bins can have mixed waste)\nRoute optimisation algorithm (TSP variant) for collection vehicles\nSolar-powered autonomous sensor nodes (reduce reliance on infrastructure)\nCity government API integration for reporting dashboards\nPilot deployment with 10 real bins in Kampala\n\n\n\nView on GitHub ↗ ← All Projects"
+  },
+  {
+    "objectID": "projects/loan-default.html",
+    "href": "projects/loan-default.html",
+    "title": "\nLoan Default Prediction\n",
+    "section": "",
+    "text": "Case Study · Machine Learning\n\n\n\nBuilding a classification pipeline that predicts borrower default risk from financial and behavioural features — with interpretable outputs that help lenders make fairer, faster decisions.\n\n\n\n&lt;span class=\"case-meta-label\"&gt;Domain&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;FinTech / Credit Risk&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Stack&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;Python · scikit-learn · XGBoost · SHAP&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Timeline&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;8 weeks&lt;/span&gt;\n\n\n&lt;span class=\"case-meta-label\"&gt;Status&lt;/span&gt;\n&lt;span class=\"case-meta-value\"&gt;✅ Complete&lt;/span&gt;"
+  },
+  {
+    "objectID": "projects/loan-default.html#the-problem",
+    "href": "projects/loan-default.html#the-problem",
+    "title": "\nLoan Default Prediction\n",
+    "section": "The Problem",
+    "text": "The Problem\nLoan default is one of the most costly risks in consumer lending. Traditional credit scoring relies on narrow signals (credit score, income) that miss important behavioural indicators — and often exclude borrowers from underserved communities who could repay.\nGoal: Build a model that: 1. Predicts default probability with high accuracy 2. Is interpretable enough for loan officers to trust and explain 3. Can run in real-time via API"
+  },
+  {
+    "objectID": "projects/loan-default.html#data",
+    "href": "projects/loan-default.html#data",
+    "title": "\nLoan Default Prediction\n",
+    "section": "Data",
+    "text": "Data\nThe dataset (sourced from a public Kaggle credit risk competition) contains 32,581 loan records with 11 features:\n\n\n\nFeature\nType\nDescription\n\n\n\n\nperson_age\nnumeric\nApplicant age\n\n\nperson_income\nnumeric\nAnnual income (USD)\n\n\nloan_amnt\nnumeric\nRequested loan amount\n\n\nloan_int_rate\nnumeric\nLoan interest rate\n\n\nloan_percent_income\nnumeric\nLoan as % of income\n\n\ncb_person_default_on_file\nbinary\nHistorical default flag\n\n\nloan_grade\nordinal\nLender-assigned grade (A–G)\n\n\n…\n…\n…\n\n\n\nClass distribution: 78% non-default · 22% default (moderate imbalance handled with class weights)\n\nPreprocessing\nimport pandas as pd\nfrom sklearn.preprocessing import LabelEncoder\nfrom sklearn.model_selection import train_test_split\n\ndf = pd.read_csv(\"credit_risk_dataset.csv\")\n\n# Drop duplicates and handle nulls\ndf = df.drop_duplicates()\ndf['loan_int_rate'].fillna(df['loan_int_rate'].median(), inplace=True)\ndf['person_emp_length'].fillna(0, inplace=True)\n\n# Encode categoricals\nle = LabelEncoder()\ndf['loan_grade'] = le.fit_transform(df['loan_grade'])\ndf['cb_person_default_on_file'] = df['cb_person_default_on_file'].map({'Y': 1, 'N': 0})\n\n# Feature engineering\ndf['debt_to_income'] = df['loan_amnt'] / (df['person_income'] + 1)\ndf['income_per_year_employed'] = df['person_income'] / (df['person_emp_length'] + 1)\n\nX = df.drop('loan_status', axis=1)\ny = df['loan_status']\n\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y\n)"
+  },
+  {
+    "objectID": "projects/loan-default.html#methodology",
+    "href": "projects/loan-default.html#methodology",
+    "title": "\nLoan Default Prediction\n",
+    "section": "Methodology",
+    "text": "Methodology\nThree models were evaluated using 5-fold cross-validation:\n\n\n\nModel\nCV AUC-ROC\nNotes\n\n\n\n\nLogistic Regression\n0.82\nGood baseline, less expressive\n\n\nRandom Forest\n0.88\nStrong, moderate interpretability\n\n\nXGBoost\n0.91\nBest performance, chosen model\n\n\n\n\nXGBoost Training\nfrom xgboost import XGBClassifier\nfrom sklearn.metrics import roc_auc_score, classification_report\n\nmodel = XGBClassifier(\n    n_estimators=300,\n    max_depth=5,\n    learning_rate=0.05,\n    subsample=0.8,\n    colsample_bytree=0.8,\n    scale_pos_weight=3.5,   # handle class imbalance\n    eval_metric='auc',\n    random_state=42\n)\n\nmodel.fit(\n    X_train, y_train,\n    eval_set=[(X_test, y_test)],\n    early_stopping_rounds=30,\n    verbose=False\n)\n\ny_pred_proba = model.predict_proba(X_test)[:, 1]\nprint(f\"AUC-ROC: {roc_auc_score(y_test, y_pred_proba):.4f}\")"
+  },
+  {
+    "objectID": "projects/loan-default.html#results",
+    "href": "projects/loan-default.html#results",
+    "title": "\nLoan Default Prediction\n",
+    "section": "Results",
+    "text": "Results\n\n\n&lt;div class=\"result-number\"&gt;89%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Accuracy&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;0.91&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;AUC-ROC&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;86%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Recall (defaults)&lt;/div&gt;\n\n\n&lt;div class=\"result-number\"&gt;83%&lt;/div&gt;\n&lt;div class=\"result-label\"&gt;Precision&lt;/div&gt;\n\n\n\nFeature Importance (SHAP)\nimport shap\n\nexplainer = shap.TreeExplainer(model)\nshap_values = explainer.shap_values(X_test)\n\nshap.summary_plot(shap_values, X_test, plot_type=\"bar\")\nTop predictive features: 1. loan_percent_income — strongest signal (high debt relative to income → higher default) 2. loan_int_rate — high rates correlate with riskier applicants 3. cb_person_default_on_file — historical behaviour is predictive 4. loan_grade — lender assessment provides useful signal 5. debt_to_income — engineered feature that added lift"
+  },
+  {
+    "objectID": "projects/loan-default.html#insights-impact",
+    "href": "projects/loan-default.html#insights-impact",
+    "title": "\nLoan Default Prediction\n",
+    "section": "Insights & Impact",
+    "text": "Insights & Impact\n\nInterpretability matters: SHAP plots allowed loan officers to understand why a prediction was made — not just the probability. This was critical for regulatory compliance.\nFeature engineering lifted AUC by ~0.02: The derived debt_to_income and income_per_year_employed features improved performance over raw features alone.\nClass imbalance needed explicit handling: Without scale_pos_weight, the model missed 30% of actual defaults."
+  },
+  {
+    "objectID": "projects/loan-default.html#future-improvements",
+    "href": "projects/loan-default.html#future-improvements",
+    "title": "\nLoan Default Prediction\n",
+    "section": "Future Improvements",
+    "text": "Future Improvements\n\nDeploy as a FastAPI endpoint with real-time scoring\nIntegrate with a credit bureau API for live feature enrichment\nExperiment with calibrated probabilities (Platt scaling) for better risk tiers\nBuild a monitoring dashboard for data drift detection\nFairness audit across demographic groups\n\n\n\nView on GitHub ↗ ← All Projects"
+  },
+  {
+    "objectID": "projects.html",
+    "href": "projects.html",
+    "title": "\nProjects\n",
+    "section": "",
+    "text": "Portfolio\n\n\nProjects\n\n\nSelected systems at the intersection of ML, backend engineering, and data products for healthcare, fintech, and operations.\n\n\n\n\n\n\n\n\n\n💳\n\nFintech Risk Scoring Engine\n\n\n\nBuilt a production-oriented credit-risk workflow for loan decisions, combining interpretable features with high-performing tree-based models. The pipeline supports underwriting teams with fast scoring and explainability for approvals.\n\n\n Python  XGBoost  SHAP  PostgreSQL\n\n\nLive Case Study ↗ GitHub ↗\n\n\n\n\n\n0.91\n\n\nAUC-ROC\n\n\n\n\nUGX 1.2B\n\n\nARR potential\n\n\n\n\n\n\n\n\n\n\n🧪\n\nAMR Intelligence Pipeline (GNN)\n\n\n\nDeveloped a graph-based pipeline to model antimicrobial resistance dynamics across facilities and geographies. Combined ETL orchestration with graph learning to surface high-risk nodes and treatment pathway insights for health teams.\n\n\n GNN  PyTorch  Airflow  PostgreSQL\n\n\nLive Case Study ↗ GitHub ↗\n\n\n\n\n\n72%\n\n\nAnomaly lift\n\n\n\n\n4.5x\n\n\nFaster surveillance\n\n\n\n\n\n\n\n\n\n\n📚\n\nSelf-hosted RAG Platform\n\n\n\nBuilt a retrieval system for policy and operations documents with low-latency search, grounded responses, and full control over infrastructure. Optimized chunking and retrieval to support domain-heavy queries from internal teams.\n\n\n LangChain  Qdrant  FastAPI  Docker\n\n\nLive Case Study ↗ GitHub ↗\n\n\n\n\n\n97%\n\n\nAnswer accuracy\n\n\n\n\n68%\n\n\nSupport deflection\n\n\n\n\n\n\n\n\n\n\n🌍\n\nSortify Smart Operations\n\n\n\nEngineered an end-to-end system that combines computer vision, telemetry, and route planning for city waste operations. Backed by APIs and dashboards, the platform turns noisy field data into scheduling and pickup decisions.\n\n\n Python  FastAPI  Next.js  PostgreSQL\n\n\nLive Case Study ↗ GitHub ↗\n\n\n\n\n\n40%\n\n\nRoute reduction\n\n\n\n\n24/7\n\n\nBin visibility"
+  }
+]
