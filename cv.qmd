@@ -2,18 +2,6 @@
 title: "Monica Muyama"
 pagetitle: "CV - Monica Muyama"
 author: ""
-format:
-  pdf:
-    pdf-engine: pdflatex
-    documentclass: article
-    papersize: a4
-    fontsize: 10.5pt
-    geometry:
-      - margin=1in
-    colorlinks: true
-    linkcolor: blue
-    urlcolor: blue
-    toc: false
 execute:
   echo: false
 ---
